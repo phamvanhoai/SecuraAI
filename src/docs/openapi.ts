@@ -5224,7 +5224,7 @@ export const openApiSpec = {
         tags: ['Event Ingestion'],
         summary: 'List event data governance and retention policies',
         description:
-          'Retrieve current event data governance policies covering applicable retention periods, cold-storage archival rules, PII masking rules, and automated lifecycle purging settings. Restricted to Administrator and Security Officer roles.',
+          'Retrieve current event data governance policies covering applicable retention periods, cold-storage archival rules, PII masking rules, and automated lifecycle purging settings. Restricted to System Administrators.',
         security: [{ bearerAuth: [] }],
         parameters: [
           {
@@ -5256,7 +5256,7 @@ export const openApiSpec = {
         responses: {
           '200': { description: 'Paginated list of event data governance policies' },
           '401': { description: 'Authentication required' },
-          '403': { description: 'Administrator or Security Officer role required' },
+          '403': { description: 'System Administrator role required' },
         },
       },
     },
@@ -5265,12 +5265,12 @@ export const openApiSpec = {
         tags: ['Event Ingestion'],
         summary: 'Get event data lifecycle and retention summary metrics',
         description:
-          'Retrieve overall event data governance metrics including retention range (min/max/avg days), active archival rules, automated purge enforcement, and export permissions. Restricted to Administrator and Security Officer roles.',
+          'Retrieve overall event data governance metrics including retention range (min/max/avg days), active archival rules, automated purge enforcement, and export permissions. Restricted to System Administrators.',
         security: [{ bearerAuth: [] }],
         responses: {
           '200': { description: 'Summary lifecycle metrics across event governance policies' },
           '401': { description: 'Authentication required' },
-          '403': { description: 'Administrator or Security Officer role required' },
+          '403': { description: 'System Administrator role required' },
         },
       },
     },
@@ -5279,7 +5279,7 @@ export const openApiSpec = {
         tags: ['Event Ingestion'],
         summary: 'Get event data governance policy details',
         description:
-          'Retrieve complete configuration and lifecycle rules of a specific event data governance policy including retention days, archive days, deletion settings, access scope, and masking rules. Restricted to Administrator and Security Officer roles.',
+          'Retrieve complete configuration and lifecycle rules of a specific event data governance policy including retention days, archive days, deletion settings, access scope, and masking rules. Restricted to System Administrators.',
         security: [{ bearerAuth: [] }],
         parameters: [
           {
@@ -5292,9 +5292,58 @@ export const openApiSpec = {
         responses: {
           '200': { description: 'Detailed event data governance policy' },
           '401': { description: 'Authentication required' },
-          '403': { description: 'Administrator or Security Officer role required' },
+          '403': { description: 'System Administrator role required' },
           '404': { description: 'Event data governance policy not found' },
           '422': { description: 'Invalid policy ID format' },
+        },
+      },
+      patch: {
+        tags: ['Event Ingestion'],
+        summary: 'Edit event data governance and retention policy',
+        description:
+          'Update retention period, cold-storage archival threshold, automated deletion, export allowance, access scope, masking rules, or status for an event data governance policy. Restricted to System Administrators.',
+        security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            name: 'id',
+            in: 'path',
+            required: true,
+            schema: { type: 'string', format: 'uuid' },
+          },
+        ],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                properties: {
+                  name: { type: 'string', minLength: 3, maxLength: 150 },
+                  purpose: { type: 'string', minLength: 5, maxLength: 500 },
+                  eventFamily: {
+                    type: 'string',
+                    enum: ['AUTHENTICATION', 'VPN_SSO', 'APPLICATION_ACCESS'],
+                    nullable: true,
+                  },
+                  retentionDays: { type: 'integer', minimum: 1, maximum: 3650 },
+                  archiveAfterDays: { type: 'integer', minimum: 1, maximum: 3650, nullable: true },
+                  accessScope: { type: 'string', maxLength: 100, nullable: true },
+                  maskingRules: { type: 'object', nullable: true },
+                  exportAllowed: { type: 'boolean' },
+                  deletionEnabled: { type: 'boolean' },
+                  status: { type: 'string', enum: ['ACTIVE', 'INACTIVE'] },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': { description: 'Updated event data governance policy' },
+          '400': { description: 'Invalid retention and archival threshold combination' },
+          '401': { description: 'Authentication required' },
+          '403': { description: 'System Administrator role required' },
+          '404': { description: 'Event data governance policy not found' },
+          '422': { description: 'Validation failed' },
         },
       },
     },
